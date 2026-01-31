@@ -8,26 +8,33 @@ export default function Login() {
   const [otp, setOtp] = useState('');
   const [showOtp, setShowOtp] = useState(false);
   const [error, setError] = useState('');
-  const { loginWithMobile } = useAuth();
+  const { loginWithMobile, sendOtp, loading } = useAuth();
   const navigate = useNavigate();
 
-  const handleSendOtp = (e) => {
+  const handleSendOtp = async (e) => {
     e.preventDefault();
     if (mobile.length === 10 && /^\d+$/.test(mobile)) {
-      setShowOtp(true);
       setError('');
-      // Mock OTP sent
-      console.log('OTP sent to', mobile);
+      const result = await sendOtp(mobile);
+      if (result.success) {
+        setShowOtp(true);
+      } else {
+        setError(result.message || 'Failed to send OTP');
+      }
     } else {
       setError('Please enter a valid 10-digit mobile number');
     }
   };
 
-  const handleVerifyOtp = (e) => {
+  const handleVerifyOtp = async (e) => {
     e.preventDefault();
     if (otp.length === 4) {
-      loginWithMobile(mobile);
-      navigate('/dashboard');
+      const result = await loginWithMobile(mobile, otp);
+      if (result.success) {
+        navigate('/dashboard');
+      } else {
+        setError(result.message || 'Invalid OTP');
+      }
     } else {
       setError('Please enter a valid 4-digit OTP');
     }
@@ -49,12 +56,12 @@ export default function Login() {
                 value={mobile}
                 onChange={(e) => setMobile(e.target.value.slice(0, 10))}
                 maxLength="10"
-                disabled={showOtp}
+                disabled={loading}
               />
             </div>
             {error && <p className="error">{error}</p>}
-            <button type="submit" className="btn-primary">
-              Send OTP
+            <button type="submit" className="btn-primary" disabled={loading}>
+              {loading ? 'Sending...' : 'Send OTP'}
             </button>
           </form>
         ) : (
@@ -67,11 +74,12 @@ export default function Login() {
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.slice(0, 4))}
                 maxLength="4"
+                disabled={loading}
               />
             </div>
             {error && <p className="error">{error}</p>}
-            <button type="submit" className="btn-primary">
-              Verify OTP
+            <button type="submit" className="btn-primary" disabled={loading}>
+              {loading ? 'Verifying...' : 'Verify OTP'}
             </button>
             <button
               type="button"
@@ -79,7 +87,9 @@ export default function Login() {
               onClick={() => {
                 setShowOtp(false);
                 setOtp('');
+                setError('');
               }}
+              disabled={loading}
             >
               Change Number
             </button>
